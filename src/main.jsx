@@ -321,7 +321,7 @@ function PostCard({ p }) {
 }
 function Home() {
   const { data: postData, error, reload } = useLoad("/posts");
-  const { data: popular } = useLoad("/posts/popular");
+  const { data: popular, error: popularError, reload: reloadPopular } = useLoad("/posts/popular");
   const { data: cats } = useLoad("/categories");
   const posts = Array.isArray(postData) ? postData : null;
   const [cat, setCat] = useState("All stories"),
@@ -452,6 +452,7 @@ function Home() {
           <div className="post-grid">{popular.slice(0, 3).map(p => <PostCard key={p.id} p={p} />)}</div>
         </section>
       )}
+      {popularError && <section className="popular-section"><Empty error={popularError} retry={reloadPopular} /></section>}
     </main>
   );
 }
