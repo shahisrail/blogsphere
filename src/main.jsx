@@ -99,12 +99,15 @@ const Logo = () => {
 function useLoad(path) {
   const [data, setData] = useState(null),
     [error, setError] = useState("");
+  const request = useRef(0);
   const load = () => {
+    const current = ++request.current;
     setError("");
     setData(null);
+    if (!path) return;
     api(path)
-      .then(setData)
-      .catch((e) => setError(e.message));
+      .then(value => { if (request.current === current) setData(value); })
+      .catch(e => { if (request.current === current) setError(e.message); });
   };
   useEffect(load, [path]);
   return { data, error, reload: load, setData };
