@@ -1482,5 +1482,5 @@ function AdminActivity() {
   const { data, error, reload } = useLoad('/admin/activity');
   const [page, setPage] = useState(1);
   const items = Array.isArray(data) ? data : [];
-  return <div><div className="dash-title"><div><h1>Activity log</h1><p>Recent platform activity.</p></div></div>{error ? <Empty error={error} retry={reload}/> : items.length ? <div className="panel activity-list">{items.slice((page - 1) * 15, page * 15).map(item => <div key={item.id}><b>{item.user_name}</b><span>{item.message}</span><small>{date(item.created_at)}</small></div>)}</div> : <Empty text="No activity recorded yet"/>}<Pagination total={items.length} page={page} onPage={setPage} perPage={15}/></div>;
+  return <div><div className="dash-title"><div><h1>Activity log</h1><p>Recent administrator actions.</p></div></div>{error ? <Empty error={error} retry={reload}/> : items.length ? <div className="panel activity-list">{items.slice((page - 1) * 15, page * 15).map(item => <div key={item.id}><b>{item.user_name || 'Administrator'}</b><span>{item.action}{item.details ? ` · ${item.details}` : ''}</span><small>{date(item.created_at)}</small></div>)}</div> : <Empty text="No administrator actions recorded yet"/>}<Pagination total={items.length} page={page} onPage={setPage} perPage={15}/></div>;
 }
