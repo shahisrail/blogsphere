@@ -1,0 +1,14 @@
+# Viva preparation
+- Why Laravel? MVC, routing, validation, ORM, migrations and Sanctum.
+- Why React? Reusable components, state, declarative rendering, routing.
+- Authentication vs authorization: authentication identifies a user; authorization decides what they may do.
+- Why hash passwords? A hash avoids storing the original password in the database.
+- How do replies work? The comments table has nullable parent_id referencing another comment.
+- How are duplicate likes prevented? A unique user/post constraint; the controller toggles or updates a reaction.
+- What happens to pending posts? Only authors/admin can see them; public lists show published posts only.
+- How is a view recorded? The frontend POSTs an article view request and the backend increments the views counter.
+- How does image upload work? Multipart FormData, validation and Laravel's public disk.
+- How is admin access verified? The controller checks the authenticated user's role on protected operations.
+- Why migrations? They define schema changes as versioned code and support reproducible MySQL/SQLite setup.
+- What is REST? A resource-oriented HTTP API using GET, POST, PUT, PATCH and DELETE.
+- Why custom CSS? It keeps a unique design and fewer dependencies.
