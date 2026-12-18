@@ -2,6 +2,9 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 export default defineConfig({
   plugins: [react()],
+  preview: {
+    allowedHosts: ["blogsphere.devshahisrail.com"],
+  },
   server: {
     port: 5173,
     proxy: {
