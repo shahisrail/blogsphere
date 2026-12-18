@@ -543,7 +543,7 @@ function Article() {
     p?.id ? "/posts/" + p.id + "/comments" : null,
   );
   const { data: allPosts } = useLoad("/posts");
-  const { data: relatedPosts } = useLoad(p?.id ? `/posts/${p.id}/related` : null);
+  const { data: relatedPosts, error: relatedError, reload: reloadRelated } = useLoad(p?.id ? `/posts/${p.id}/related` : null);
   const [reply, setReply] = useState(null),
     [body, setBody] = useState(""),
     [reading, setReading] = useState(false);
@@ -724,6 +724,7 @@ function Article() {
       {!reading && (
         <section className="related public-reveal">
           <h2>More stories to discover</h2>
+          {relatedError && <Empty error={relatedError} retry={reloadRelated} />}
           <div className="post-grid">
             {(Array.isArray(relatedPosts) ? relatedPosts : [])
               .map((x) => (
