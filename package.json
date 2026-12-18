@@ -9,7 +9,8 @@
     "preview": "vite preview --host 0.0.0.0",
     "demo": "vite --mode demo --host 127.0.0.1",
     "docs:sync": "cp node_modules/swagger-ui-dist/swagger-ui-bundle.js node_modules/swagger-ui-dist/swagger-ui-standalone-preset.js node_modules/swagger-ui-dist/swagger-ui.css ../backend/public/docs/ && python3 ../backend/docs/generate_openapi.py",
-    "docs:validate": "node scripts/validate-openapi.mjs"
+    "docs:validate": "node scripts/validate-openapi.mjs",
+    "test": "node --test tests/*.test.js"
   },
   "dependencies": {
     "@tiptap/extension-color": "^3.35.2",

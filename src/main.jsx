@@ -61,6 +61,7 @@ import "./style.css";
 import Markdown from "react-markdown";
 import DOMPurify from "dompurify";
 import RichEditor from "./RichEditor";
+import { postHref, postApiPath } from "./urls";
 const C = createContext();
 const useApp = () => useContext(C);
 function usePublicReveal(trigger) {
@@ -156,6 +157,7 @@ function App() {
                 <Routes>
                   <Route path="/" element={<Home />} />
                   <Route path="/post/:id" element={<Article />} />
+                  <Route path="/story/:slug" element={<Article />} />
                   <Route path="/author/:id" element={<Author />} />
                   <Route path="/login" element={<Auth />} />
                   <Route path="/register" element={<Auth register />} />
@@ -288,7 +290,7 @@ function PostCard({ p }) {
   }
   return (
     <article className="post-card">
-      <Link to={"/post/" + p.id} className="card-image">
+      <Link to={postHref(p)} className="card-image">
         <img src={img(p)} alt={p.title} />
         <span className="category">{p.category}</span>
       </Link>
@@ -296,7 +298,7 @@ function PostCard({ p }) {
         <div className="meta">
           {date(p.created_at)} <span>·</span> {p.reading_time} min read
         </div>
-        <Link to={"/post/" + p.id}>
+        <Link to={postHref(p)}>
           <h3>{p.title}</h3>
         </Link>
         <p>{p.excerpt}</p>
@@ -371,7 +373,7 @@ function Home() {
       </section>
       {featured && (
         <section className="feature public-reveal">
-          <Link to={"/post/" + featured.id} className="feature-image">
+          <Link to={postHref(featured)} className="feature-image">
             <img src={img(featured)} alt={featured.title} />
             <span className="feature-label">
               <span className="dot" /> EDITOR'S PICK
@@ -382,7 +384,7 @@ function Home() {
               {featured.category} <span> / </span> {featured.reading_time} MIN
               READ
             </span>
-            <Link to={"/post/" + featured.id}>
+            <Link to={postHref(featured)}>
               <h2>{featured.title}</h2>
             </Link>
             <p>{featured.excerpt}</p>
@@ -393,7 +395,7 @@ function Home() {
                 <small>{date(featured.created_at)}</small>
               </span>
             </Link>
-            <Link className="read-link" to={"/post/" + featured.id}>
+            <Link className="read-link" to={postHref(featured)}>
               Read the story <ArrowUpRight size={19} />
             </Link>
           </div>
@@ -525,12 +527,12 @@ function Auth({ register = false }) {
   );
 }
 function Article() {
-  const { id } = useParams(),
+  const { id, slug } = useParams(),
     { user, notify } = useApp();
-  const { data: p, error, setData } = useLoad("/posts/" + id);
+  const { data: p, error, setData } = useLoad(postApiPath({ id, slug }));
   const reveal = usePublicReveal(p?.id);
   const { data: comments, setData: setComments } = useLoad(
-    "/posts/" + id + "/comments",
+    p?.id ? "/posts/" + p.id + "/comments" : null,
   );
   const { data: allPosts } = useLoad("/posts");
   const [reply, setReply] = useState(null),
@@ -541,7 +543,7 @@ function Article() {
   const [lightbox, setLightbox] = useState(null);
   const [commentPage, setCommentPage] = useState(1);
   const topComments = (Array.isArray(comments) ? comments : []).filter(c => !c.parent_id);
-  useEffect(() => setCommentPage(1), [id]);
+  useEffect(() => setCommentPage(1), [id, slug]);
   useEffect(() => {
     const updateProgress = () => {
       const height = document.documentElement.scrollHeight - innerHeight;
@@ -557,15 +559,15 @@ function Article() {
   const previous = articleIndex > 0 ? ordered[articleIndex - 1] : null;
   const next = articleIndex >= 0 ? ordered[articleIndex + 1] : null;
   useEffect(() => {
-    api("/posts/" + id + "/view", "POST").catch(() => {});
-  }, [id]);
+    if (p?.id) api("/posts/" + p.id + "/view", "POST").catch(() => {});
+  }, [p?.id]);
   async function action(type, data = {}) {
     if (!user) {
       notify("Please sign in first");
       return;
     }
     try {
-      let r = await api("/posts/" + id + "/" + type, "POST", data);
+      let r = await api("/posts/" + p.id + "/" + type, "POST", data);
       if (type === "report") notify("Report submitted");
       else setData(r);
     } catch (e) {
@@ -580,7 +582,7 @@ function Article() {
     }
     try {
       setComments(
-        await api("/posts/" + id + "/comments", "POST", {
+        await api("/posts/" + p.id + "/comments", "POST", {
           body,
           parent_id: reply?.id,
         }),
@@ -708,7 +710,7 @@ function Article() {
         {topComments.slice((commentPage - 1) * 10, commentPage * 10).map(commentItem)}
         <Pagination total={topComments.length} page={commentPage} onPage={setCommentPage} />
       </div>
-      {(previous || next) && <nav className="article-neighbors">{previous && <Link to={'/post/' + previous.id}>← Previous story <b>{previous.title}</b></Link>}{next && <Link to={'/post/' + next.id}>Next story → <b>{next.title}</b></Link>}</nav>}
+      {(previous || next) && <nav className="article-neighbors">{previous && <Link to={postHref(previous)}>← Previous story <b>{previous.title}</b></Link>}{next && <Link to={postHref(next)}>Next story → <b>{next.title}</b></Link>}</nav>}
       {lightbox && <div className="editor-modal-backdrop" onClick={() => setLightbox(null)} role="button" tabIndex={0} onKeyDown={e => { if (e.key === 'Escape') setLightbox(null); }}><img className="article-lightbox" src={lightbox} alt="Expanded article image" /></div>}
       {!reading && (
         <section className="related public-reveal">
@@ -1037,7 +1039,7 @@ function PostTable({ posts, admin, actions }) {
                 <div className="table-story">
                   <img src={img(p)} alt="" />
                   <div>
-                    <Link to={"/post/" + p.id}>{p.title}</Link>
+                    <Link to={postHref(p)}>{p.title}</Link>
                     <small>{admin ? p.user.name : p.category}</small>
                   </div>
                 </div>
@@ -1265,13 +1267,13 @@ function Saved() {
   return <div className="reading-list-page"><div className="dash-title"><div><h1>Reading list</h1><p>Keep good stories close.</p></div></div>
     <section><h2>Saved stories</h2>{error ? <Empty error={error} retry={reloadBookmarks}/> : !bookmarks ? <div className="loading">Loading saved stories…</div> : bookmarks.length ? <div className="saved-grid">{bookmarks.slice((bookmarkPage - 1) * 9, bookmarkPage * 9).map(p => <div key={p.id}><PostCard p={p}/>{Array.isArray(collections) && collections.length > 0 && <select aria-label={`Add ${p.title} to a collection`} defaultValue="" onChange={e => { if (e.target.value) { toggleCollection(e.target.value, p.id); e.target.value = ''; } }}><option value="">Add to collection…</option>{collections.map(c => <option value={c.id} key={c.id}>{c.name}</option>)}</select>}</div>)}</div> : <Empty text="No saved stories yet"/>}<Pagination total={Array.isArray(bookmarks) ? bookmarks.length : 0} page={bookmarkPage} onPage={setBookmarkPage} perPage={9}/></section>
     <section><div className="reading-list-heading"><h2>Collections</h2><form onSubmit={createCollection}><input value={name} maxLength={80} required placeholder="New collection name" aria-label="New collection name" onChange={e => setName(e.target.value)}/><button className="btn primary">Create</button></form></div>{Array.isArray(collections) && collections.length ? collections.slice((collectionPage - 1) * 5, collectionPage * 5).map(c => <div className="collection-panel" key={c.id}><div><h3>{c.name}</h3><button type="button" className="text-btn" onClick={() => removeCollection(c.id)}>Delete collection</button></div><CollectionPosts posts={c.posts} onRemove={postId => toggleCollection(c.id, postId)}/></div>) : <Empty text="Organize saved stories into collections"/>}<Pagination total={Array.isArray(collections) ? collections.length : 0} page={collectionPage} onPage={setCollectionPage} perPage={5}/></section>
-    <section><h2>Reading history</h2>{Array.isArray(history) && history.length ? <div className="history-list">{history.slice((historyPage - 1) * 10, historyPage * 10).map(row => <div key={row.post.id}><Link to={'/post/' + row.post.id}>{row.post.title}</Link><span>{row.is_read ? 'Read' : 'Recently viewed'}</span>{!row.is_read && <button type="button" onClick={() => historyAction(row.post.id, 'PATCH')}>Mark read</button>}<button type="button" onClick={() => historyAction(row.post.id, 'DELETE')}>Remove</button></div>)}</div> : <Empty text="Your recently viewed stories will appear here"/>}<Pagination total={Array.isArray(history) ? history.length : 0} page={historyPage} onPage={setHistoryPage}/></section>
+    <section><h2>Reading history</h2>{Array.isArray(history) && history.length ? <div className="history-list">{history.slice((historyPage - 1) * 10, historyPage * 10).map(row => <div key={row.post.id}><Link to={postHref(row.post)}>{row.post.title}</Link><span>{row.is_read ? 'Read' : 'Recently viewed'}</span>{!row.is_read && <button type="button" onClick={() => historyAction(row.post.id, 'PATCH')}>Mark read</button>}<button type="button" onClick={() => historyAction(row.post.id, 'DELETE')}>Remove</button></div>)}</div> : <Empty text="Your recently viewed stories will appear here"/>}<Pagination total={Array.isArray(history) ? history.length : 0} page={historyPage} onPage={setHistoryPage}/></section>
   </div>;
 }
 function CollectionPosts({ posts, onRemove }) {
   const [page, setPage] = useState(1);
   if (!Array.isArray(posts) || posts.length === 0) return <p>No stories in this collection yet.</p>;
-  return <><div className="collection-items">{posts.slice((page - 1) * 10, page * 10).map(p => <span key={p.id}><Link to={'/post/' + p.id}>{p.title}</Link><button type="button" title="Remove from collection" onClick={() => onRemove(p.id)}>×</button></span>)}</div><Pagination total={posts.length} page={page} onPage={setPage}/></>;
+  return <><div className="collection-items">{posts.slice((page - 1) * 10, page * 10).map(p => <span key={p.id}><Link to={postHref(p)}>{p.title}</Link><button type="button" title="Remove from collection" onClick={() => onRemove(p.id)}>×</button></span>)}</div><Pagination total={posts.length} page={page} onPage={setPage}/></>;
 }
 function Notifications() {
   const { data, error } = useLoad("/me/notifications");
