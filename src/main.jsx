@@ -321,12 +321,13 @@ function PostCard({ p }) {
 }
 function Home() {
   const { data: postData, error, reload } = useLoad("/posts");
+  const { data: popular } = useLoad("/posts/popular");
   const { data: cats } = useLoad("/categories");
   const posts = Array.isArray(postData) ? postData : null;
   const [cat, setCat] = useState("All stories"),
     [q, setQ] = useState("");
   const [page, setPage] = useState(1);
-  const reveal = usePublicReveal(`${page}-${postData?.length}-${cat}`);
+  const reveal = usePublicReveal(`${page}-${postData?.length}-${cat}-${popular?.length}`);
   const tab = new URLSearchParams(location.search).get("tab");
   let list = (posts || []).filter(
     (p) =>
@@ -445,6 +446,12 @@ function Home() {
         )}
         <Pagination total={list.length} page={page} onPage={setPage} perPage={9} />
       </section>
+      {Array.isArray(popular) && popular.length > 0 && (
+        <section className="popular-section public-reveal">
+          <div className="section-title"><div><span className="eyebrow">READER FAVORITES</span><h2>Most popular<span>.</span></h2></div></div>
+          <div className="post-grid">{popular.slice(0, 3).map(p => <PostCard key={p.id} p={p} />)}</div>
+        </section>
+      )}
     </main>
   );
 }
@@ -535,6 +542,7 @@ function Article() {
     p?.id ? "/posts/" + p.id + "/comments" : null,
   );
   const { data: allPosts } = useLoad("/posts");
+  const { data: relatedPosts } = useLoad(p?.id ? `/posts/${p.id}/related` : null);
   const [reply, setReply] = useState(null),
     [body, setBody] = useState(""),
     [reading, setReading] = useState(false);
@@ -716,14 +724,7 @@ function Article() {
         <section className="related public-reveal">
           <h2>More stories to discover</h2>
           <div className="post-grid">
-            {(allPosts || [])
-              .filter((x) => x.id !== p.id)
-              .sort(
-                (a, b) =>
-                  Number(b.category === p.category) -
-                  Number(a.category === p.category),
-              )
-              .slice(0, 3)
+            {(Array.isArray(relatedPosts) ? relatedPosts : [])
               .map((x) => (
                 <PostCard key={x.id} p={x} />
               ))}
