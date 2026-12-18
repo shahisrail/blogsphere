@@ -1,3 +1,4 @@
+import { validateGetResponse } from "./response.js";
 import { posts as initial, authors, categories } from "./seed";
 const demo = import.meta.env.VITE_DEMO_MODE === "true";
 const read = (k, d) => {
@@ -41,12 +42,7 @@ export async function api(path, method = "GET", body) {
       const messages = {401: "Please sign in to continue.", 403: "You do not have permission to do that.", 404: "The requested item was not found.", 422: "Please check the form fields and try again.", 500: "The server had a problem. Please try again."};
       throw Error(res.status >= 500 ? messages[500] : data.message || messages[res.status] || "Request failed. Please try again.");
     }
-    const arrayPaths = ["/posts", "/posts/popular", "/categories", "/tags", "/me/posts", "/me/bookmarks", "/me/collections", "/me/history", "/me/notifications", "/admin/posts", "/admin/users", "/admin/comments", "/admin/reports", "/admin/categories", "/admin/activity"];
-    const basePath = path.split('?')[0];
-    const paginated = method === 'GET' && new URLSearchParams(path.split('?')[1] || '').has('page') && ["/posts", "/me/posts", "/me/bookmarks", "/admin/posts"].includes(basePath);
-    if (paginated && (!Array.isArray(data?.data) || !Number.isInteger(data.total))) throw Error("The server returned invalid pagination data. Please retry.");
-    if (method === "GET" && !paginated && (arrayPaths.includes(basePath) || /^\/authors\/\d+\/(followers|following)$/.test(basePath) || /^\/posts\/\d+\/(comments|related)$/.test(basePath)) && !Array.isArray(data)) throw Error("The server returned invalid data. Please retry.");
-    if (method === "GET" && /^\/authors\/\d+$/.test(path) && (!data?.user || !Array.isArray(data.posts))) throw Error("The server returned invalid author data. Please retry.");
+    if (method === "GET") validateGetResponse(path, data);
     return data;
   }
   let posts = read("posts", initial),
