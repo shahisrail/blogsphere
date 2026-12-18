@@ -9,6 +9,12 @@ import Color from '@tiptap/extension-color';
 import Highlight from '@tiptap/extension-highlight';
 import Link from '@tiptap/extension-link';
 import Image from '@tiptap/extension-image';
+
+const ResizableImage = Image.extend({
+  addAttributes() {
+    return { ...this.parent?.(), width: { default: null, parseHTML: element => element.getAttribute('width'), renderHTML: attrs => attrs.width ? { width: attrs.width } : {} } };
+  },
+});
 import { Table } from '@tiptap/extension-table';
 import TableRow from '@tiptap/extension-table-row';
 import TableHeader from '@tiptap/extension-table-header';
@@ -24,8 +30,10 @@ export default function RichEditor({ value, onChange, onError }) {
   const [imageOpen, setImageOpen] = useState(false);
   const [imageFile, setImageFile] = useState(null);
   const [imageAlt, setImageAlt] = useState('');
+  const [imageWidth, setImageWidth] = useState('');
+  const [imageCaption, setImageCaption] = useState('');
   const editor = useEditor({
-    extensions: [StarterKit, Underline, TextAlign.configure({ types: ['heading', 'paragraph'] }), TextStyle, Color, Highlight.configure({ multicolor: true }), Link.configure({ openOnClick: false }), Image, Table.configure({ resizable: true }), TableRow, TableHeader, TableCell, Youtube, Placeholder.configure({ placeholder: "Start writing your story…" })],
+    extensions: [StarterKit, Underline, TextAlign.configure({ types: ['heading', 'paragraph'] }), TextStyle, Color, Highlight.configure({ multicolor: true }), Link.configure({ openOnClick: false }), ResizableImage, Table.configure({ resizable: true }), TableRow, TableHeader, TableCell, Youtube, Placeholder.configure({ placeholder: "Start writing your story…" })],
     content: value || '<p></p>',
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
   });
@@ -37,8 +45,9 @@ export default function RichEditor({ value, onChange, onError }) {
   const group = (children) => <span className="editor-tool-group">{children}</span>;
   async function uploadImage() {
     if (!imageFile) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(imageFile.type) || imageFile.size > 5 * 1024 * 1024) { onError?.('Choose a JPEG, PNG, or WebP image under 5 MB.'); return; }
     const data = new FormData(); data.append('image', imageFile);
-    try { const result = await api('/uploads/editor', 'POST', data); chain().setImage({ src: result.url, alt: imageAlt || imageFile.name }).run(); setImageOpen(false); setImageFile(null); setImageAlt(''); }
+    try { const result = await api('/uploads/editor', 'POST', data); chain().setImage({ src: result.url, alt: imageAlt || imageFile.name, width: imageWidth || null }).run(); if (imageCaption.trim()) chain().insertContent('<p><em>' + imageCaption.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) + '</em></p>').run(); setImageOpen(false); setImageFile(null); setImageAlt(''); setImageWidth(''); setImageCaption(''); }
     catch (error) { onError?.(error.message); }
   }
   return <div className={'rich-editor' + (fullscreen ? ' editor-fullscreen' : '')}>
@@ -53,6 +62,6 @@ export default function RichEditor({ value, onChange, onError }) {
     </div>
     <BubbleMenu editor={editor} shouldShow={({ editor }) => !editor.state.selection.empty}><div className="editor-bubble">{tool('Bold', Bold, () => chain().toggleBold().run(), editor.isActive('bold'))}{tool('Italic', Italic, () => chain().toggleItalic().run(), editor.isActive('italic'))}{tool('Link', Link2, () => { const href = prompt('Link URL'); if (href) chain().setLink({ href }).run(); })}</div></BubbleMenu>
     <EditorContent editor={editor} className="rich-content" />
-    {imageOpen && <div className="editor-modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setImageOpen(false); }}><div className="editor-modal" role="dialog" aria-modal="true" aria-label="Insert image"><h3>Add an image</h3><p>JPEG, PNG, or WebP, up to 5 MB.</p><label className="upload-picker"><ImagePlus size={25}/>{imageFile?.name || 'Choose an image'}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setImageFile(e.target.files?.[0] || null)}/></label><label>Alt text<input value={imageAlt} onChange={e => setImageAlt(e.target.value)} placeholder="Describe the image"/></label><div className="editor-modal-actions"><button type="button" className="btn outline" onClick={() => setImageOpen(false)}>Cancel</button><button type="button" className="btn primary" disabled={!imageFile} onClick={uploadImage}>Insert image</button></div></div></div>}
+    {imageOpen && <div className="editor-modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setImageOpen(false); }}><div className="editor-modal" role="dialog" aria-modal="true" aria-label="Insert image"><h3>Add an image</h3><p>JPEG, PNG, or WebP, up to 5 MB.</p><label className="upload-picker"><ImagePlus size={25}/>{imageFile?.name || 'Choose an image'}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setImageFile(e.target.files?.[0] || null)}/></label><label>Alt text<input value={imageAlt} onChange={e => setImageAlt(e.target.value)} placeholder="Describe the image"/></label><label>Caption<input value={imageCaption} onChange={e => setImageCaption(e.target.value)} placeholder="Optional image caption"/></label><label>Display width<select value={imageWidth} onChange={e => setImageWidth(e.target.value)}><option value="">Full width</option><option value="400">Small · 400px</option><option value="800">Medium · 800px</option><option value="1200">Large · 1200px</option></select></label><div className="editor-modal-actions"><button type="button" className="btn outline" onClick={() => setImageOpen(false)}>Cancel</button><button type="button" className="btn primary" disabled={!imageFile} onClick={uploadImage}>Insert image</button></div></div></div>}
   </div>;
 }

@@ -1277,6 +1277,8 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,.rich-editor:foc
 .toast{animation:bs-pop .3s ease both}
 .editor-modal-backdrop{animation:bs-fade .2s ease both}
 .editor-modal,.story-preview{animation:bs-pop .3s cubic-bezier(.2,.75,.25,1) both}
+.editor-modal select{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:9px;padding:10px 12px}
+.rich-content .tiptap img[width],.markdown-body img[width]{max-width:100%;height:auto}
 .table-dropdown,.nav.open,.sidebar.shown{animation:bs-pop .2s ease both}
 .loading{border-radius:10px;background:linear-gradient(90deg,var(--soft) 25%,var(--surface) 50%,var(--soft) 75%);background-size:200% 100%;animation:bs-sheen 1.8s ease-in-out infinite;padding:18px;color:var(--muted)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
